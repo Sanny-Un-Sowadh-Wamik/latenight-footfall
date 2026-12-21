@@ -24,12 +24,21 @@ dev = ["pytest==8.4.1", "ruff==0.12.9", "mypy==1.17.1", "pandas-stubs==2.3.2.250
 package = false
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 src = ["src", "tests"]
 cache-dir = "~/.cache/p04-ruff"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/latenight/render.py" = ["E501"]  # report HTML template
+"src/latenight/analysis.py" = ["E501"]
+"src/latenight/run_all.py" = ["E501"]
+"src/latenight/panel.py" = ["E501"]
+"src/latenight/forecast.py" = ["E501"]
+"src/latenight/estimators.py" = ["E501"]
+"tests/*" = ["E501", "E731"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

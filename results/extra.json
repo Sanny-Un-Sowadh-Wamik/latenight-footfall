@@ -1,0 +1,71 @@
+{
+ "mde_log_points": 0.0952,
+ "mde_pct": 10.0,
+ "twfe_demo": {
+  "truth": 0.056,
+  "reps": 200,
+  "cs_mean": 0.0576,
+  "cs_sd": 0.02628,
+  "cs_rmse": 0.02626,
+  "twfe_mean": 0.02203,
+  "twfe_sd": 0.00742,
+  "twfe_rmse": 0.03477
+ },
+ "forecast": {
+  "sensors": [
+   {
+    "model": "ets",
+    "mase": 1.01511,
+    "smape": 0.18262,
+    "coverage": 0.88907,
+    "n": 4354
+   },
+   {
+    "model": "naive",
+    "mase": 1.07522,
+    "smape": 0.18912,
+    "coverage": null,
+    "n": 4354
+   },
+   {
+    "model": "lightgbm",
+    "mase": 1.19582,
+    "smape": 0.19934,
+    "coverage": 0.68902,
+    "n": 4354
+   },
+   {
+    "model": "seasonal_naive",
+    "mase": 1.44331,
+    "smape": 0.23655,
+    "coverage": null,
+    "n": 4354
+   }
+  ],
+  "cbd": [
+   {
+    "model": "seasonal_naive",
+    "mase": 0.82554,
+    "smape": 0.09476,
+    "coverage": null,
+    "n": 64
+   },
+   {
+    "model": "sarimax",
+    "mase": 0.93455,
+    "smape": 0.10528,
+    "coverage": 0.875,
+    "n": 64
+   },
+   {
+    "model": "naive",
+    "mase": 1.03965,
+    "smape": 0.11877,
+    "coverage": null,
+    "n": 64
+   }
+  ],
+  "n_sensors": 71,
+  "n_weeks": 104
+ }
+}

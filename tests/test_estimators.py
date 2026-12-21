@@ -1,43 +1,9 @@
 """The estimators must recover a known effect in simulation, and TWFE must be shown to mislead when effects differ."""
 
 import numpy as np
-import pandas as pd
 
 from latenight import estimators as E
-
-
-def simulate(
-    seed=3,
-    n_never=60,
-    per_cohort=15,
-    T=70,
-    cohorts=(20, 35, 50),
-    effects=(0.30, 0.10, -0.15),
-    trend=0.0,
-):
-    rng = np.random.default_rng(seed)
-    rows, sid = [], 0
-    groups = [(0, 0.0)] * 1 + list(zip(cohorts, effects, strict=True))
-    sizes = [n_never] + [per_cohort] * len(cohorts)
-    for (g, eff), size in zip(groups, sizes, strict=True):
-        for _ in range(size):
-            u = rng.normal(0, 1)
-            for t in range(T):
-                treated = g > 0 and t >= g
-                # effects grow with exposure time for the first cohort (dynamic) to stress TWFE
-                dyn = eff * (1 + 0.02 * (t - g)) if treated else 0.0
-                rows.append(
-                    {
-                        "sensor": sid,
-                        "wk": t,
-                        "g": g,
-                        "base": g - 1 if g else -1,
-                        "y": u + 0.01 * t * trend + 0.5 * np.sin(t / 7) + dyn + rng.normal(0, 0.15),
-                        "treated_now": int(treated),
-                    }
-                )
-            sid += 1
-    return pd.DataFrame(rows)
+from latenight.simulate import simulate
 
 
 def test_cs_recovers_cohort_weighted_average_effect():
@@ -59,9 +25,7 @@ def test_pre_trend_test_does_not_reject_when_trends_are_parallel():
 
 def test_pre_trend_test_rejects_when_treated_units_trend_differently():
     df = simulate(seed=7)
-    df.loc[df["g"] > 0, "y"] += (
-        0.04 * df.loc[df["g"] > 0, "wk"]
-    )  # diverging pre-trends for treated cohorts
+    df.loc[df["g"] > 0, "y"] += 0.04 * df.loc[df["g"] > 0, "wk"]  # diverging pre-trends for treated cohorts
     res = E.estimate(E.to_panel(df), n_boot=200, seed=2)
     assert res["pretrend_p"] < 0.05
 
@@ -80,3 +44,10 @@ def test_missing_weeks_are_not_treated_as_zero():
     holes = df.sample(frac=0.15, random_state=1).index
     res = E.estimate(E.to_panel(df.drop(holes)), n_boot=100, seed=1)
     assert abs(res["avg_post"] - np.mean([0.30, 0.10, -0.15]) * 1.12) < 0.08
+
+
+def test_imputation_estimator_recovers_effect_with_never_treated_controls():
+    df = simulate(seed=4, effects=(0.20, 0.20, 0.20))
+    res = E.imputation_static(df, max_post=12, n_boot=40, seed=1)
+    truth = 0.20 * 1.12
+    assert res["lo"] <= truth <= res["hi"] or abs(res["coef"] - truth) < 0.03

@@ -70,9 +70,7 @@ def _att_for_sample(
     return out
 
 
-def aggregate(
-    att: dict[tuple[int, int], tuple[float, int]], window: tuple[int, int]
-) -> tuple[pd.Series, float]:
+def aggregate(att: dict[tuple[int, int], tuple[float, int]], window: tuple[int, int]) -> tuple[pd.Series, float]:
     """Event-time effects (cohort-size weighted) and the average post effect (cohort-mean of post weeks, size weighted)."""
     by_e: dict[int, list[tuple[float, int]]] = {}
     by_c: dict[int, list[tuple[float, int]]] = {}
@@ -80,9 +78,7 @@ def aggregate(
         by_e.setdefault(e, []).append((a, n))
         if e >= 0 and e <= window[1]:
             by_c.setdefault(coh, []).append((a, n))
-    ev = pd.Series(
-        {e: sum(a * n for a, n in v) / sum(n for _, n in v) for e, v in sorted(by_e.items())}
-    )
+    ev = pd.Series({e: sum(a * n for a, n in v) / sum(n for _, n in v) for e, v in sorted(by_e.items())})
     num = den = 0.0
     for v in by_c.values():
         n = max(n for _, n in v)
@@ -124,8 +120,8 @@ def estimate(
             "hi": hi.reindex(ev.index).values,
         }
     )
-    treated_per_e = {}
-    for (coh, e), (_, nn) in full.items():
+    treated_per_e: dict[int, int] = {}
+    for (_coh, e), (_, nn) in full.items():
         treated_per_e[e] = treated_per_e.get(e, 0) + nn
     table["n_treated"] = table["event_time"].map(treated_per_e)
     out = {
@@ -139,13 +135,9 @@ def estimate(
         "n_treated": int((p.g > 0).sum()),
         "n_control": int((p.g == 0).sum()),
     }
-    # boot p-value for avg post (two-sided, centred bootstrap)
+    # two-sided bootstrap p-value: share of centred bootstrap draws at least as extreme as the estimate
     if len(ba) > 2 and not np.isnan(avg):
-        out["avg_post_p"] = (
-            float(2 * min((ba - avg + 0 >= avg).mean(), (ba - avg <= avg).mean()))
-            if False
-            else float(np.mean(np.abs(ba - ba.mean()) >= abs(avg)))
-        )
+        out["avg_post_p"] = float(np.mean(np.abs(ba - ba.mean()) >= abs(avg)))
     out.update(pretrend_test(table, be, p))
     out["_boot_avg"] = ba
     return out
@@ -183,21 +175,57 @@ def twfe_static(frame: pd.DataFrame) -> dict:
     }
 
 
-def did2s_static(frame: pd.DataFrame) -> dict:
-    import pyfixest as pf
+def _imputation_effect(df: pd.DataFrame, max_post: int) -> float:
+    """Borusyak-Jaravel-Spiess imputation: fit sensor + week effects on untreated observations only, impute the
+    untreated outcome for treated observations, average the gap over post weeks 0..max_post."""
+    from scipy.sparse import csr_matrix, hstack
+    from scipy.sparse.linalg import lsqr
 
-    fit = pf.did2s(
-        frame,
-        yname="y",
-        first_stage="~ 0 | sensor + wk",
-        second_stage="~ treated_now",
-        treatment="treated_now",
-        cluster="sensor",
-    )
-    t = fit.tidy().loc["treated_now"]
+    un = df[df["treated_now"] == 0]
+    tr = df[(df["treated_now"] == 1) & ((df["wk"] - df["g"]) <= max_post)]
+    sensors_ = {s: i for i, s in enumerate(un["sensor"].unique())}
+    weeks_ = {w: i for i, w in enumerate(un["wk"].unique())}
+
+    def design(d: pd.DataFrame) -> csr_matrix:
+        rows = np.arange(len(d))
+        s_ = d["sensor"].map(sensors_).to_numpy()
+        w_ = d["wk"].map(weeks_).to_numpy()
+        ok_s, ok_w = ~np.isnan(s_.astype(float)), ~np.isnan(w_.astype(float))
+        a = csr_matrix((np.ones(ok_s.sum()), (rows[ok_s], s_[ok_s].astype(int))), shape=(len(d), len(sensors_)))
+        b = csr_matrix((np.ones(ok_w.sum()), (rows[ok_w], w_[ok_w].astype(int))), shape=(len(d), len(weeks_)))
+        return hstack([a, b]).tocsr()
+
+    beta = lsqr(design(un), un["y"].to_numpy(float), atol=1e-10, btol=1e-10, iter_lim=5000)[0]
+    covered = tr["sensor"].isin(sensors_) & tr["wk"].isin(weeks_)
+    tr = tr[covered]
+    if tr.empty:
+        return float("nan")
+    return float((tr["y"].to_numpy(float) - design(tr) @ beta).mean())
+
+
+def imputation_static(
+    frame: pd.DataFrame, max_post: int = C.EVENT_WINDOW_WEEKS[1], n_boot: int = 200, seed: int = C.SEED
+) -> dict:
+    """Imputation (did2s-type) average post effect with a sensor-cluster bootstrap."""
+    est = _imputation_effect(frame, max_post)
+    rng = np.random.default_rng(seed)
+    ids = frame["sensor"].unique()
+    by = {s: d for s, d in frame.groupby("sensor")}
+    draws = []
+    for _ in range(n_boot):
+        pick = rng.choice(ids, len(ids))
+        parts = []
+        for k, s in enumerate(pick):
+            d = by[s].copy()
+            d["sensor"] = k  # relabel duplicates as distinct clusters
+            parts.append(d)
+        v = _imputation_effect(pd.concat(parts), max_post)
+        if not np.isnan(v):
+            draws.append(v)
+    d_ = np.asarray(draws)
     return {
-        "coef": float(t["Estimate"]),
-        "se": float(t["Std. Error"]),
-        "lo": float(t["2.5%"]),
-        "hi": float(t["97.5%"]),
+        "coef": est,
+        "se": float(d_.std(ddof=1)) if len(d_) > 2 else float("nan"),
+        "lo": float(np.quantile(d_, 0.025)) if len(d_) > 2 else float("nan"),
+        "hi": float(np.quantile(d_, 0.975)) if len(d_) > 2 else float("nan"),
     }

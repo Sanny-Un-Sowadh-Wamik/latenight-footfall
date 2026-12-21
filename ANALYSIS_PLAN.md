@@ -102,3 +102,8 @@ group-time estimator with never-treated controls (aggregated to event time and t
 999 draws), because it handles missing sensor-weeks and varying bases transparently; Sun-Abraham via a saturated regression
 is replaced by it (the brief allows either). The imputation estimator (did2s), not-yet-treated Callaway-Sant'Anna and TWFE remain as
 robustness checks. Everything else is unchanged.
+
+**Amendment 3 (2026-12-22, after the DiD results were computed; affects the forecasting component only, not the DiD).** Weather in a
+forecast must be known at the forecast origin, so weather enters the forecasting models only as the **last observed week's** temperature
+and rainfall (lagged), never as the realised value of the target week. Holidays are deterministic and known in advance. The DiD results were
+not changed by this amendment. Also reported (not pre-specified, derived from the primary standard error): the minimum detectable effect.

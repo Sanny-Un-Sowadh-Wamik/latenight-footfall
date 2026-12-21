@@ -15,9 +15,7 @@ import pandas as pd
 
 from .geo import haversine_matrix
 
-GOLD = Path(
-    os.environ.get("P01_GOLD_DIR", Path.home() / "dev/portfolio/p01-liquor-lakehouse/data/gold")
-)
+GOLD = Path(os.environ.get("P01_GOLD_DIR", Path.home() / "dev/portfolio/p01-liquor-lakehouse/data/gold"))
 DATA = Path("data")
 RADII = (100, 250, 500)
 
@@ -58,9 +56,7 @@ def exposure(first_event_month: str = "2025-03", last_event_month: str = "2026-1
     )
     out: dict = {
         "events_total": len(ev),
-        "events_in_window": int(
-            ((ev.event_month >= first_event_month) & (ev.event_month <= last_event_month)).sum()
-        ),
+        "events_in_window": int(((ev.event_month >= first_event_month) & (ev.event_month <= last_event_month)).sum()),
     }
     window_days = (pd.Timestamp("2026-12-20") - pd.Timestamp("2024-12-21")).days + 1
     expected = window_days * 24
@@ -68,9 +64,7 @@ def exposure(first_event_month: str = "2025-03", last_event_month: str = "2026-1
     sen = sen.assign(coverage=sen["location_id"].map(cov).fillna(0.0))
     usable = sen["coverage"] >= 0.8
     out["sensors_active"], out["sensors_usable"] = len(sen), int(usable.sum())
-    in_win = (
-        (ev.event_month >= first_event_month) & (ev.event_month <= last_event_month)
-    ).to_numpy()
+    in_win = ((ev.event_month >= first_event_month) & (ev.event_month <= last_event_month)).to_numpy()
     for r in RADII:
         near = d <= r
         treated_events = near & in_win[None, :]
@@ -78,7 +72,7 @@ def exposure(first_event_month: str = "2025-03", last_event_month: str = "2026-1
         contaminated = ((d <= 500) & (ev.event_month >= "2024-12").to_numpy()[None, :]).any(axis=1)
         treated = treated_events.any(axis=1) & usable.to_numpy()
         controls = (~contaminated) & usable.to_numpy()
-        cohorts = {}
+        cohorts: dict[str, int] = {}
         for i in np.where(treated)[0]:
             first = ev.event_month[treated_events[i]].min()
             cohorts[first] = cohorts.get(first, 0) + 1

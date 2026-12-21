@@ -124,7 +124,7 @@ def build_estimation_frame(
     """
     keep = assign[assign["status"].isin(["never", "treated"])]
     df = panel.merge(keep, on="sensor", how="inner")
-    df["wk"] = ((df["week"] - pd.Timestamp(FIRST_WEEK)).dt.days // 7).astype(int)
+    df["wk"] = ((pd.to_datetime(df["week"]) - pd.Timestamp(FIRST_WEEK)).dt.days // 7).astype(int)
     df["y"] = df[outcome]
     g = np.zeros(len(df), dtype=int)
     base = np.full(len(df), -1, dtype=int)
@@ -145,9 +145,7 @@ def build_estimation_frame(
     return df.dropna(subset=["y"]).reset_index(drop=True)
 
 
-def load_all(
-    radius: float = C.PRIMARY_RADIUS_M, outcome: str = "y_night"
-) -> tuple[pd.DataFrame, pd.DataFrame]:
+def load_all(radius: float = C.PRIMARY_RADIUS_M, outcome: str = "y_night") -> tuple[pd.DataFrame, pd.DataFrame]:
     panel = weekly_panel()
     eligible = usable_sensors(panel)
     sens = sensors()
