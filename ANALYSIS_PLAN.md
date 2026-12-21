@@ -84,4 +84,10 @@ and Victorian public holidays (`holidays` package) enter the **forecasting** mod
 preparation (no leakage, correct event dating, outage handling).
 
 ## Amendments
-(none yet)
+**Amendment 1 (2026-12-22, before any outcome value was analysed).** The exposure table above counted sensors using raw hourly
+record coverage and counted every sensor with any event within the radius. Building the panel with the pre-registered week-validity
+rule (at least 80% of weeks valid) leaves 71 usable sensors, and sensors with an event within the radius *before* 2025-03 (16 at 100 m)
+have no usable pre-period and are excluded from both groups (status `early`). The resulting primary sample is **34 treated and 21
+never-treated sensors** (cohorts: 2025-04 4, 2025-05 5, 2025-06 3, 2025-07 1, 2025-08 1, 2025-09 4, 2025-11 1, 2025-12 7, 2026-01 1,
+2026-02 3, 2026-07 2, 2026-10 2). This is above the 10-treated-sensor minimum. No design choice was changed; only the counts were
+corrected. Outcome values (footfall levels or trends) had not been viewed.
