@@ -91,3 +91,14 @@ have no usable pre-period and are excluded from both groups (status `early`). Th
 never-treated sensors** (cohorts: 2025-04 4, 2025-05 5, 2025-06 3, 2025-07 1, 2025-08 1, 2025-09 4, 2025-11 1, 2025-12 7, 2026-01 1,
 2026-02 3, 2026-07 2, 2026-10 2). This is above the 10-treated-sensor minimum. No design choice was changed; only the counts were
 corrected. Outcome values (footfall levels or trends) had not been viewed.
+
+**Amendment 2 (2026-12-22, before any outcome value was analysed).** The plan set the event window to -8..+12 weeks relative to the
+first post week. With the donut (event month, plus the unobserved month after a missing snapshot) the weeks -8..-1 are partly or wholly
+dropped for the 2025-04 and 2025-05 cohorts, so the pre-trend test would have almost no leads. Changes: (1) the estimation window is
+**-16..+12 weeks** relative to the first post week; (2) the reference for each cohort is its **last pre-donut week** (its `base` week,
+not week -1), and the event-study plot shows the donut as a gap; (3) the pre-trend test uses all available leads before the base week
+within -16..; (4) the sensitivity window becomes -8..+8. Estimator detail: the primary estimator is the Callaway-Sant'Anna
+group-time estimator with never-treated controls (aggregated to event time and to an average post effect, sensor-clustered bootstrap,
+999 draws), because it handles missing sensor-weeks and varying bases transparently; Sun-Abraham via a saturated regression
+is replaced by it (the brief allows either). The imputation estimator (did2s), not-yet-treated Callaway-Sant'Anna and TWFE remain as
+robustness checks. Everything else is unchanged.
