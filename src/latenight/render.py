@@ -253,26 +253,6 @@ def summary_block() -> str:
 """
 
 
-def bullets() -> str:
-    r = json.loads(Path("results/results.json").read_text())
-    x = json.loads(Path("results/extra.json").read_text())
-    pr = r["primary"]
-    lo, hi = pr["avg_post_ci"]
-    f = {d["model"]: d for d in x["forecast"]["sensors"]}
-    return "\n".join(
-        [
-            "# Resume bullets (numbers from code)",
-            "",
-            f"- Estimated the effect of new late-night licences on night-time foot traffic with a staggered difference-in-differences (Callaway-Sant'Anna, {pr['n_treated']} treated and {pr['n_control']} control sensors): {pct(pr['avg_post'])}, 95% interval {pct(lo)} to {pct(hi)}, not distinguishable from zero; placebos, randomisation inference and leave-one-out all reported.",
-            f"- Pre-registered the analysis plan before touching outcomes, recorded three dated amendments, and showed by Monte Carlo ({x['twfe_demo']['reps']} runs) that plain TWFE averaged {x['twfe_demo']['twfe_mean']:+.3f} against a true {x['twfe_demo']['truth']:+.3f}.",
-            f"- Built a leakage-tested rolling-origin forecasting harness (ETS, SARIMAX, LightGBM with quantile intervals) over {x['forecast']['n_sensors']} sensors; honest baselines: best per-sensor MASE {min(d['mase'] for d in f.values()):.2f}.",
-            "- Treated sensor outages, a missing licence snapshot and month-level event timing explicitly (donut windows, dropped weeks, minimum-evidence rule).",
-            "- Delivered a reproducible make report pipeline producing a 7-page report, figures and result tables from fixed seeds.",
-            "",
-        ]
-    )
-
-
 def sync_readme() -> None:
     import re
 
@@ -285,8 +265,6 @@ def sync_readme() -> None:
         flags=re.S,
     )
     p.write_text(new, encoding="utf8")
-    Path("docs").mkdir(exist_ok=True)
-    Path("docs/RESUME_BULLETS.md").write_text(bullets(), encoding="utf8")
 
 
 def main() -> None:

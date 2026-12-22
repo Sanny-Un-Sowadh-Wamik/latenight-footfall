@@ -3,7 +3,7 @@
 An observational study with honest uncertainty: do Melbourne CBD pedestrian sensors record different night-time foot traffic after a
 new licence that allows trading past 11 pm appears nearby? Staggered difference-in-differences with an event-study plot, placebo and
 randomisation checks, plus a rolling-origin forecasting component. Licence events come from the
-[P01 lakehouse](../p01-liquor-lakehouse); footfall from the City of Melbourne Pedestrian Counting System.
+[P01 lakehouse](https://github.com/Sanny-Un-Sowadh-Wamik/liquor-licence-lakehouse); footfall from the City of Melbourne Pedestrian Counting System.
 
 > **Finding.** No statistically detectable effect. The point estimate is positive and small, the interval includes zero, the
 > estimators disagree on the sign, and the study can only detect effects above about 10%. It neither shows that late-night licences
@@ -53,7 +53,7 @@ make fetch      # footfall (35 MB) and weather (public, CC BY)
 make report     # analysis, forecasts, figures, report.html / report.pdf (about 3 minutes)
 make test lint typecheck
 ```
-Needs the P01 gold Parquet (`P01_GOLD_DIR`, default `~/dev/portfolio/p01-liquor-lakehouse/data/gold`).
+Needs the P01 gold Parquet (`P01_GOLD_DIR`, built by the [lakehouse project](https://github.com/Sanny-Un-Sowadh-Wamik/liquor-licence-lakehouse)).
 
 ## Limitations
 

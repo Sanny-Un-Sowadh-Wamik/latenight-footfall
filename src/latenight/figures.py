@@ -97,7 +97,8 @@ def twfe_demo(d: dict, out: Path) -> Path:
     means, sds = [d["twfe_mean"], d["cs_mean"]], [d["twfe_sd"], d["cs_sd"]]
     ax.barh(names, means, xerr=sds, color=[ORANGE, BLUE], capsize=3)
     ax.axvline(d["truth"], color=INK, lw=1.5, ls="--")
-    ax.text(d["truth"], -0.62, " true average effect", fontsize=9, va="top")
+    ax.set_ylim(-0.55, 1.9)
+    ax.text(d["truth"], 1.55, " true average effect", fontsize=9, va="bottom")
     ax.set_title(f"Simulation, {d['reps']} replications: mean estimate and spread across replications")
     ax.set_xlabel("estimated average post effect (log points)")
     ax.grid(axis="y", visible=False)
